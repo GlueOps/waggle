@@ -1998,21 +1998,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/query-core@npm:5.101.4":
-  version: 5.101.4
-  resolution: "@tanstack/query-core@npm:5.101.4"
-  checksum: 10/df86031035ac9a5cf54efece85718b90e93fca62068a44a176da232b6dd49b27168840f2da18c64a0eb25d171bc3fb1aab417db4643025cd194ff887833bd73f
+"@tanstack/query-core@npm:5.108.5":
+  version: 5.108.5
+  resolution: "@tanstack/query-core@npm:5.108.5"
+  checksum: 10/79a3d2b4dee444759e05ff2d41717174fedbf21179ca5a08ae9be6bdae7a1a81c6346fc971a392108097490705e82673f5e5c146209c2cee36edb1639af2ed70
   languageName: node
   linkType: hard
 
 "@tanstack/react-query@npm:^5.101.2":
-  version: 5.101.4
-  resolution: "@tanstack/react-query@npm:5.101.4"
+  version: 5.108.5
+  resolution: "@tanstack/react-query@npm:5.108.5"
   dependencies:
-    "@tanstack/query-core": "npm:5.101.4"
+    "@tanstack/query-core": "npm:5.108.5"
   peerDependencies:
+    "@types/react": ^18 || ^19
     react: ^18 || ^19
-  checksum: 10/926dabad8e2c2cee89c0f10456c8338474abfe75c9baea2fa0619206cfcb7b38f7edcfe9cc8903f8a5c4f018bba44a487fc19687aac8f945c6a20630dbfceb96
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10/c49812a2309b56f3dceb97568c6143d977bf60bf44e130486e97a1aebb261f4a80bf1cdc9bf297d80539d59e3f8046d1df4c27cbeee0a3199512df6606a43308
   languageName: node
   linkType: hard
 
