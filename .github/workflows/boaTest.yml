@@ -21,4 +21,4 @@ jobs:
           role: github-actions
           jwtGithubAudience: https://github.com/GlueOps
           secrets: |
-            secret/data/GlueOps/${{ github.event.repository.name }}/config test_key | TEST_KEY ;
+            secret/GlueOps/${{ github.event.repository.name }}/config test_key | TEST_KEY ;
