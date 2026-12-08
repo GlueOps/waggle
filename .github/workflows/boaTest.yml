@@ -1,29 +1,10 @@
-name: OpenBao OIDC Test
-on:
-  workflow_dispatch:
-
-permissions:
-  id-token: write
-  contents: read
-
-jobs:
-  verify-secret-access:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Fetch repo secret from OpenBao
-        uses: openbao/openbao-action@v1
+- name: Fetch repo secret from OpenBao
+        uses: hashicorp/vault-action@v3
         with:
-          url: https://vault.glueopshosted.com
+          url: https://YOUR_OPENBAO_DOMAIN
           method: jwt
           path: jwt
           role: github-actions
           jwtGithubAudience: https://github.com/GlueOps
           secrets: |
             secret/data/GlueOps/${{ github.event.repository.name }}/config test_key | TEST_KEY ;
-
-      - name: Verify secret resolved
-        run: |
-          if [ -z "$TEST_KEY" ]; then
-            echo "Secret was empty" && exit 1
-          fi
-          echo "Resolved secret successfully (length: ${#TEST_KEY})"
