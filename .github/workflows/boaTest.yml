@@ -27,11 +27,12 @@ jobs:
           fi
 
           echo "=== 2. Decoded JWT Claims (non-sensitive) ==="
-          echo "$JWT" | cut -d'.' -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq '{aud, iss, repository, repository_owner, repository_name, ref, actor}'
+          echo "$JWT" | cut -d'.' -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq '{aud, iss, repository, repository_owner, ref, actor}'
 
           echo "=== 3. Logging in to OpenBao (/v1/auth/jwt/login) ==="
+          ROLE_NAME="github-${{ github.repository_owner }}-${{ github.event.repository.name }}"
           LOGIN_RESP=$(curl -sS -w "\n%{http_code}" -X POST "$OPENBAO_ADDR/v1/auth/jwt/login" \
-            -d "{\"role\":\"github-actions\",\"jwt\":\"$JWT\"}")
+            -d "{\"role\":\"$ROLE_NAME\",\"jwt\":\"$JWT\"}")
           LOGIN_CODE=$(echo "$LOGIN_RESP" | tail -n1)
           LOGIN_BODY=$(echo "$LOGIN_RESP" | sed '$d')
 
