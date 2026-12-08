@@ -1,7 +1,21 @@
-- name: Fetch repo secret from OpenBao
+name: OpenBao OIDC Test
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  verify-secret-access:
+    runs-on: ubuntu-latest
+    env:
+      OPENBAO_ADDR: https://vault.glueopshosted.com
+    steps:
+      - name: Fetch repo secret from OpenBao
         uses: hashicorp/vault-action@v3
         with:
-          url: https://YOUR_OPENBAO_DOMAIN
+          url: https://vault.glueopshosted.com
           method: jwt
           path: jwt
           role: github-actions
