@@ -50,9 +50,9 @@ func TestNodeUsageReportsManagedResidency(t *testing.T) {
 	}
 
 	// Only the unmanaged guest counts toward usage.
-	if usage.Guests != 1 || usage.VCPU != 2 || usage.MemBytes != 8*gib {
+	if len(usage.Guests) != 1 || usage.VCPU != 2 || usage.MemBytes != 8*gib {
 		t.Errorf("unmanaged sums = guests %d vcpu %d mem %d GiB; want 1/2/8",
-			usage.Guests, usage.VCPU, usage.MemBytes/gib)
+			len(usage.Guests), usage.VCPU, usage.MemBytes/gib)
 	}
 
 	got := append([]int(nil), usage.Managed...)
@@ -97,7 +97,7 @@ func TestNodeUsageToleratesOneKindFailing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NodeUsage: %v", err)
 	}
-	if usage.Guests != 1 || usage.MemBytes != 8*gib {
-		t.Errorf("usage = guests %d mem %d GiB; want 1/8", usage.Guests, usage.MemBytes/gib)
+	if len(usage.Guests) != 1 || usage.MemBytes != 8*gib {
+		t.Errorf("usage = guests %d mem %d GiB; want 1/8", len(usage.Guests), usage.MemBytes/gib)
 	}
 }
