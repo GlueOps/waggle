@@ -16,7 +16,7 @@ services:
     restart: always
 
   mailpit:
-    image: axllent/mailpit@sha256:7f33095f80e901f6ad08028f06ca284aa58fe84942be5496008d041d3b9f4d4d
+    image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
     restart: always
     ports:
       - "1025:1025"
