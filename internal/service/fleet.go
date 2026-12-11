@@ -631,15 +631,26 @@ func (s *FleetService) DiscoverHypervisors(ctx context.Context, orgID, datacente
 		} else {
 			residency[n.Name] = usage.Managed
 		}
+		// Disk total and used are refreshed together or not at all: they are
+		// measured over the same storages, so one fresh and one stale figure
+		// would misstate what is bookable. Allocation needs the guest list, so
+		// it is unknowable when usage is.
+		var disk proxmox.NodeDisk
+		derr := uerr
+		if derr == nil {
+			if disk, derr = client.NodeDisk(ctx, n.Name, usage.Guests); derr != nil {
+				log.Printf("DiscoverHypervisors: node %q disk capacity unavailable, keeping last known disk_gb_*: %v", n.Name, derr)
+			}
+		}
 		hv := tenant.Hypervisor{
 			DatacenterID: dc.ID,
 			Name:         n.Name,
 			CPUTotal:     n.MaxCPU,
 			RAMGBTotal:   int(n.MaxMem / bytesPerGB),
-			DiskGBTotal:  int(n.MaxDisk / bytesPerGB),
+			DiskGBTotal:  int(disk.TotalBytes / bytesPerGB),
 			CPUUsed:      usage.VCPU,
 			RAMGBUsed:    int(usage.MemBytes / bytesPerGB),
-			DiskGBUsed:   int(usage.DiskBytes / bytesPerGB),
+			DiskGBUsed:   int(disk.AllocatedBytes / bytesPerGB),
 			// Reserved + Schedulable + overcommit apply to INSERT only
 			// (excluded from DoUpdates), so operator overrides survive
 			// re-discovery. The overcommit ratio comes from the datacenter
@@ -652,11 +663,14 @@ func (s *FleetService) DiscoverHypervisors(ctx context.Context, orgID, datacente
 			LastSyncedAt:       &now,
 		}
 		refresh := []string{
-			"cpu_total", "ram_gb_total", "disk_gb_total",
+			"cpu_total", "ram_gb_total",
 			"last_synced_at", "updated_at",
 		}
 		if uerr == nil {
-			refresh = append(refresh, "cpu_used", "ram_gb_used", "disk_gb_used")
+			refresh = append(refresh, "cpu_used", "ram_gb_used")
+		}
+		if derr == nil {
+			refresh = append(refresh, "disk_gb_total", "disk_gb_used")
 		}
 		if err := db.WithContext(ctx).Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "datacenter_id"}, {Name: "name"}},

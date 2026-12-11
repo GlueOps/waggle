@@ -102,24 +102,24 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 	return nil
 }
 
-// Node is a discovered Proxmox cluster node with its total capacity.
+// Node is a discovered Proxmox cluster node with its CPU and memory capacity.
+// The endpoint's maxdisk is deliberately not carried: it measures the root
+// filesystem, not the storage guests live on. See NodeDisk.
 type Node struct {
-	Name    string
-	Status  string
-	MaxCPU  int   // logical CPU cores
-	MaxMem  int64 // bytes
-	MaxDisk int64 // bytes (images-capable storage / root filesystem)
+	Name   string
+	Status string
+	MaxCPU int   // logical CPU cores
+	MaxMem int64 // bytes
 }
 
 // ListNodes returns the cluster's nodes via GET /api2/json/nodes.
 func (c *Client) ListNodes(ctx context.Context) ([]Node, error) {
 	var payload struct {
 		Data []struct {
-			Node    string `json:"node"`
-			Status  string `json:"status"`
-			MaxCPU  int    `json:"maxcpu"`
-			MaxMem  int64  `json:"maxmem"`
-			MaxDisk int64  `json:"maxdisk"`
+			Node   string `json:"node"`
+			Status string `json:"status"`
+			MaxCPU int    `json:"maxcpu"`
+			MaxMem int64  `json:"maxmem"`
 		} `json:"data"`
 	}
 	if err := c.getJSON(ctx, "/api2/json/nodes", &payload); err != nil {
@@ -128,11 +128,10 @@ func (c *Client) ListNodes(ctx context.Context) ([]Node, error) {
 	nodes := make([]Node, 0, len(payload.Data))
 	for _, n := range payload.Data {
 		nodes = append(nodes, Node{
-			Name:    n.Node,
-			Status:  n.Status,
-			MaxCPU:  n.MaxCPU,
-			MaxMem:  n.MaxMem,
-			MaxDisk: n.MaxDisk,
+			Name:   n.Node,
+			Status: n.Status,
+			MaxCPU: n.MaxCPU,
+			MaxMem: n.MaxMem,
 		})
 	}
 	return nodes, nil
@@ -143,10 +142,9 @@ func (c *Client) ListNodes(ctx context.Context) ([]Node, error) {
 // which is the meaningful "used" figure for placement — distinct from live
 // runtime utilization.
 type NodeUsage struct {
-	VCPU      int   // sum of guest vCPUs
-	MemBytes  int64 // sum of guest configured RAM
-	DiskBytes int64 // sum of guest configured disk
-	Guests    int
+	VCPU     int     // sum of guest vCPUs
+	MemBytes int64   // sum of guest configured RAM
+	Guests   []Guest // the guests summed; NodeDisk measures their disks
 	// Managed is the set of excluded (Waggle-managed) vmids actually found
 	// resident on this node. It is the only evidence Waggle ever gets that a
 	// guest is not on the hypervisor it was assigned: backfill reports the vmid
@@ -159,10 +157,9 @@ type NodeUsage struct {
 
 // guestRow is the shared shape of /qemu and /lxc list entries we sum over.
 type guestRow struct {
-	VMID    int   `json:"vmid"`
-	CPUs    int   `json:"cpus"`
-	MaxMem  int64 `json:"maxmem"`
-	MaxDisk int64 `json:"maxdisk"`
+	VMID   int   `json:"vmid"`
+	CPUs   int   `json:"cpus"`
+	MaxMem int64 `json:"maxmem"`
 }
 
 // NodeUsage sums allocated resources across a node's QEMU VMs and LXC
@@ -202,8 +199,7 @@ func (c *Client) NodeUsage(ctx context.Context, node string, exclude map[int]str
 			}
 			usage.VCPU += g.CPUs
 			usage.MemBytes += g.MaxMem
-			usage.DiskBytes += g.MaxDisk
-			usage.Guests++
+			usage.Guests = append(usage.Guests, Guest{Kind: kind, VMID: g.VMID})
 		}
 	}
 	if len(errs) == len(kinds) {
